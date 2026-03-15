@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plant Disease Diagnosis</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f4f0;
+            color: #1a1a2e;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            color: #2d6a4f;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: #555;
+            font-size: 1.05rem;
+        }
+
+        .upload-area {
+            border: 3px dashed #95d5b2;
+            border-radius: 16px;
+            padding: 3rem 2rem;
+            text-align: center;
+            background: #fff;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #2d6a4f;
+            background: #f0fff4;
+        }
+
+        .upload-area svg {
+            width: 64px;
+            height: 64px;
+            color: #95d5b2;
+            margin-bottom: 1rem;
+        }
+
+        .upload-area h2 {
+            font-size: 1.25rem;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-area p {
+            color: #777;
+            font-size: 0.9rem;
+        }
+
+        .upload-btn {
+            display: inline-block;
+            margin-top: 1rem;
+            padding: 0.75rem 2rem;
+            background: #2d6a4f;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .upload-btn:hover { background: #1b4332; }
+
+        #file-input { display: none; }
+
+        .preview-section {
+            display: none;
+            margin-top: 2rem;
+            background: #fff;
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .preview-section.visible { display: block; }
+
+        .preview-header {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .preview-header img {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .preview-info h3 { color: #333; margin-bottom: 0.25rem; }
+        .preview-info p { color: #777; font-size: 0.85rem; }
+
+        .analyze-btn {
+            margin-top: 0.75rem;
+            padding: 0.6rem 1.5rem;
+            background: #2d6a4f;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .analyze-btn:hover { background: #1b4332; }
+        .analyze-btn:disabled { background: #aaa; cursor: not-allowed; }
+
+        .results-section {
+            display: none;
+            margin-top: 1.5rem;
+        }
+
+        .results-section.visible { display: block; }
+
+        .results-section h3 {
+            color: #2d6a4f;
+            margin-bottom: 1rem;
+            font-size: 1.15rem;
+        }
+
+        .prediction-card {
+            background: #f8faf8;
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 0.75rem;
+            border-left: 4px solid #95d5b2;
+        }
+
+        .prediction-card:first-child {
+            border-left-color: #2d6a4f;
+            background: #edf7ed;
+        }
+
+        .prediction-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 0.4rem;
+        }
+
+        .confidence-bar-bg {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 0.4rem;
+        }
+
+        .confidence-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #2d6a4f, #52b788);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .confidence-text {
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .disease-info {
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            color: #555;
+            line-height: 1.4;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #fff;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            vertical-align: middle;
+            margin-right: 0.5rem;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .error-msg {
+            color: #d32f2f;
+            background: #ffeaea;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .error-msg.visible { display: block; }
+
+        @media (max-width: 600px) {
+            .preview-header { flex-direction: column; text-align: center; }
+            header h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Plant Disease Diagnosis</h1>
+            <p>Upload a photo of a plant leaf to detect diseases using AI</p>
+        </header>
+
+        <div class="upload-area" id="upload-area">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                      d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+            </svg>
+            <h2>Drag & drop your image here</h2>
+            <p>or click to browse (JPEG, PNG)</p>
+            <button class="upload-btn" onclick="document.getElementById('file-input').click()">Choose File</button>
+            <input type="file" id="file-input" accept="image/jpeg,image/png">
+        </div>
+
+        <div class="preview-section" id="preview-section">
+            <div class="preview-header">
+                <img id="preview-img" src="" alt="Preview">
+                <div class="preview-info">
+                    <h3 id="file-name"></h3>
+                    <p id="file-size"></p>
+                    <button class="analyze-btn" id="analyze-btn" onclick="analyzeImage()">Analyze Image</button>
+                </div>
+            </div>
+            <div class="results-section" id="results-section">
+                <h3>Predictions</h3>
+                <div id="results-container"></div>
+            </div>
+            <div class="error-msg" id="error-msg"></div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('file-input');
+        const previewSection = document.getElementById('preview-section');
+        const previewImg = document.getElementById('preview-img');
+        const fileName = document.getElementById('file-name');
+        const fileSize = document.getElementById('file-size');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const resultsSection = document.getElementById('results-section');
+        const resultsContainer = document.getElementById('results-container');
+        const errorMsg = document.getElementById('error-msg');
+
+        let selectedFile = null;
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) handleFile(files[0]);
+        });
+
+        uploadArea.addEventListener('click', (e) => {
+            if (e.target.tagName !== 'BUTTON') fileInput.click();
+        });
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
+        });
+
+        function handleFile(file) {
+            if (!file.type.match('image/(jpeg|png|jpg)')) {
+                showError('Please upload a JPEG or PNG image.');
+                return;
+            }
+
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImg.src = e.target.result;
+                fileName.textContent = file.name;
+                fileSize.textContent = (file.size / 1024).toFixed(1) + ' KB';
+                previewSection.classList.add('visible');
+                resultsSection.classList.remove('visible');
+                errorMsg.classList.remove('visible');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function analyzeImage() {
+            if (!selectedFile) return;
+
+            analyzeBtn.disabled = true;
+            analyzeBtn.innerHTML = '<span class="spinner"></span>Analyzing...';
+            resultsSection.classList.remove('visible');
+            errorMsg.classList.remove('visible');
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                const response = await fetch('/predict', { method: 'POST', body: formData });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || 'Prediction failed.');
+                }
+
+                const data = await response.json();
+                displayResults(data.predictions);
+            } catch (err) {
+                showError(err.message || 'An error occurred. Please try again.');
+            } finally {
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = 'Analyze Image';
+            }
+        }
+
+        function displayResults(predictions) {
+            resultsContainer.innerHTML = '';
+            predictions.forEach((pred, i) => {
+                const card = document.createElement('div');
+                card.className = 'prediction-card';
+                card.innerHTML = `
+                    <div class="prediction-name">${pred.display_name}</div>
+                    <div class="confidence-bar-bg">
+                        <div class="confidence-bar" style="width: ${pred.confidence}%"></div>
+                    </div>
+                    <div class="confidence-text">${pred.confidence}% confidence</div>
+                    ${i === 0 ? `<div class="disease-info">${pred.disease_info}</div>` : ''}
+                `;
+                resultsContainer.appendChild(card);
+            });
+            resultsSection.classList.add('visible');
+        }
+
+        function showError(msg) {
+            errorMsg.textContent = msg;
+            errorMsg.classList.add('visible');
+        }
+    </script>
+</body>
+</html>
